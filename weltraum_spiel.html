@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Weltraum Raketen Abenteuer</title>
+    <style>
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #050510;
+            font-family: 'Courier New', Courier, monospace;
+            color: #fff;
+        }
+
+        #game-container {
+            width: 100%;
+            height: 100%;
+            position: relative;
+        }
+
+        /* UI Overlays */
+        #ui-layer {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            font-size: 24px;
+            z-index: 100;
+            pointer-events: none;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 10px 20px;
+            border-radius: 10px;
+            border: 2px solid #555;
+        }
+
+        #moon-stones {
+            color: #aaddff;
+            font-weight: bold;
+        }
+
+        #status-message {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 32px;
+            text-align: center;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 30px;
+            border-radius: 15px;
+            border: 2px solid #00ff00;
+            display: none;
+            z-index: 200;
+        }
+
+        #controls {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            font-size: 18px;
+            color: #aaa;
+            z-index: 100;
+            pointer-events: none;
+        }
+
+        /* Earth & Moon */
+        #earth {
+            position: absolute;
+            bottom: -800px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 1600px;
+            height: 1600px;
+            background: radial-gradient(circle at 50% 10%, #4b9cd3, #1e3f66, #000);
+            border-radius: 50%;
+            box-shadow: 0 0 100px #4b9cd3;
+            transition: transform 2s ease-in-out;
+            z-index: 10;
+        }
+
+        #moon {
+            position: absolute;
+            top: -1500px; /* Initially hidden far up */
+            left: 50%;
+            transform: translateX(-50%);
+            width: 1000px;
+            height: 1000px;
+            background: radial-gradient(circle at 50% 90%, #ddd, #999, #333);
+            border-radius: 50%;
+            box-shadow: 0 0 80px #fff;
+            transition: transform 2s ease-in-out;
+            z-index: 10;
+        }
+
+        /* Rocket */
+        #rocket {
+            position: absolute;
+            bottom: 200px; /* Start on earth */
+            left: 50%;
+            transform: translateX(-50%);
+            width: 60px;
+            height: 120px;
+            z-index: 20;
+            transition: bottom 0.1s linear, left 0.1s linear, transform 0.5s ease;
+        }
+
+        .rocket-body {
+            position: absolute;
+            bottom: 20px;
+            left: 10px;
+            width: 40px;
+            height: 80px;
+            background-color: #ddd;
+            border-radius: 50% 50% 10% 10% / 80% 80% 10% 10%;
+            border: 2px solid #aaa;
+        }
+
+        .rocket-window {
+            position: absolute;
+            top: 20px;
+            left: 10px;
+            width: 20px;
+            height: 20px;
+            background-color: #4b9cd3;
+            border: 2px solid #333;
+            border-radius: 50%;
+        }
+
+        .rocket-fin-left, .rocket-fin-right {
+            position: absolute;
+            bottom: 20px;
+            width: 20px;
+            height: 30px;
+            background-color: #d32f2f;
+        }
+
+        .rocket-fin-left {
+            left: -10px;
+            clip-path: polygon(100% 0, 100% 100%, 0 100%);
+        }
+
+        .rocket-fin-right {
+            right: -10px;
+            clip-path: polygon(0 0, 0 100%, 100% 100%);
+        }
+
+        .rocket-flame {
+            position: absolute;
+            bottom: -20px;
+            left: 15px;
+            width: 30px;
+            height: 40px;
+            background: radial-gradient(ellipse at bottom, #ffeb3b, #ff9800, #f44336, transparent);
+            border-radius: 50% 50% 20% 20% / 80% 80% 20% 20%;
+            animation: flicker 0.1s infinite alternate;
+            display: none; /* Only show when thrusting */
+        }
+
+        @keyframes flicker {
+            0% { transform: scaleY(1); opacity: 0.8; }
+            100% { transform: scaleY(1.2); opacity: 1; }
+        }
+
+        /* Stars Background */
+        #stars {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-image: 
+                radial-gradient(1px 1px at 20px 30px, #eee, rgba(0,0,0,0)),
+                radial-gradient(1px 1px at 40px 70px, #fff, rgba(0,0,0,0)),
+                radial-gradient(2px 2px at 50px 160px, #ddd, rgba(0,0,0,0)),
+                radial-gradient(2px 2px at 90px 40px, #fff, rgba(0,0,0,0)),
+                radial-gradient(1px 1px at 130px 80px, #fff, rgba(0,0,0,0)),
+                radial-gradient(2px 2px at 160px 120px, #ddd, rgba(0,0,0,0));
+            background-repeat: repeat;
+            background-size: 200px 200px;
+            z-index: 1;
+        }
+
+        /* Moon Stones */
+        .moon-stone {
+            position: absolute;
+            width: 40px;
+            height: 40px;
+            background: radial-gradient(circle at 30% 30%, #aaddff, #5599cc);
+            border-radius: 40% 60% 70% 30% / 40% 50% 60% 50%; /* Irregular rock shape */
+            box-shadow: 0 0 10px #aaddff;
+            z-index: 15;
+            cursor: pointer;
+            visibility: hidden; /* only visible on moon */
+            animation: float 2s infinite ease-in-out;
+            transition: transform 0.2s, filter 0.2s;
+        }
+
+        .moon-stone:hover {
+            transform: scale(1.2);
+            filter: brightness(1.3);
+        }
+
+        @keyframes float {
+            0% { transform: translateY(0); }
+            50% { transform: translateY(-10px) rotate(10deg); }
+            100% { transform: translateY(0); }
+        }
+
+        #start-btn {
+            position: absolute;
+            top: 60%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            padding: 15px 30px;
+            font-size: 24px;
+            background-color: #d32f2f;
+            color: #fff;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            z-index: 200;
+            font-family: inherit;
+        }
+
+        #start-btn:hover {
+            background-color: #f44336;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div id="game-container">
+        <!-- Background Stars -->
+        <div id="stars"></div>
+
+        <!-- Celestial Bodies -->
+        <div id="earth"></div>
+        <div id="moon"></div>
+
+        <!-- Interactive Elements -->
+        <div id="moon-stones-container"></div>
+
+        <!-- The Player Rocket -->
+        <div id="rocket">
+            <div class="rocket-fin-left"></div>
+            <div class="rocket-fin-right"></div>
+            <div class="rocket-body">
+                <div class="rocket-window"></div>
+            </div>
+            <div class="rocket-flame" id="flame"></div>
+        </div>
+
+        <!-- UI -->
+        <div id="ui-layer">
+            <div>Mondsteine: <span id="moon-stones">0</span> / 10</div>
+            <div id="mission-status" style="margin-top: 10px; font-size: 18px; color: #ffeb3b;">Mission: Starte zur Rakete!</div>
+        </div>
+        
+        <div id="controls">
+            Pfeiltasten oder W/A/S/D zum Fliegen.<br>
+            Fliege zum Mond (oben), sammle 10 Steine,<br>
+            und fliege zurück zur Erde (unten).
+        </div>
+
+        <button id="start-btn">Start</button>
+        <div id="status-message"></div>
+    </div>
+
+    <script>
+        // State
+        let gameState = 'START'; // START, FLYING_TO_MOON, ON_MOON, FLYING_TO_EARTH, WON
+        let moonStonesCollected = 0;
+        let flightProgress = 0;
+        const FLIGHT_TIME = 200; // frames
+        
+        // DOM Elements
+        const rocket = document.getElementById('rocket');
+        const flame = document.getElementById('flame');
+        const earth = document.getElementById('earth');
+        const moon = document.getElementById('moon');
+        const startBtn = document.getElementById('start-btn');
+        const moonStonesDisplay = document.getElementById('moon-stones');
+        const missionStatus = document.getElementById('mission-status');
+        const statusMessage = document.getElementById('status-message');
+        const starsContainer = document.getElementById('stars');
+        const stonesContainer = document.getElementById('moon-stones-container');
+
+        let rocketX = window.innerWidth / 2;
+        let rocketY = 200;
+        const speed = 15;
+        const keys = {};
+
+        let starsBgPos = 0;
+
+        // Init Stones
+        function createStones() {
+            for(let i=0; i<10; i++) {
+                const stone = document.createElement('div');
+                stone.className = 'moon-stone';
+                
+                // Position them around the moon which will be at the top center
+                // X: random between 20% and 80% width
+                const x = 20 + Math.random() * 60;
+                // Y: random between 10% and 40% height (on the moon)
+                const y = 10 + Math.random() * 30;
+
+                stone.style.left = `${x}%`;
+                stone.style.top = `${y}%`;
+
+                stonesContainer.appendChild(stone);
+
+                stone.addEventListener('click', () => {
+                    if(gameState === 'ON_MOON') {
+                        collectStone(stone);
+                    }
+                });
+            }
+        }
+
+        function collectStone(stone) {
+            stone.style.display = 'none';
+            moonStonesCollected++;
+            moonStonesDisplay.innerText = moonStonesCollected;
+
+            if(moonStonesCollected === 10) {
+                gameState = 'FLYING_TO_EARTH';
+                missionStatus.innerText = "Mission: Fliege zurück zur Erde!";
+                statusMessage.innerHTML = "Alle Steine gesammelt!<br>Fliege jetzt zurück!";
+                statusMessage.style.display = 'block';
+                flightProgress = 0; // reset for return trip
+                
+                setTimeout(() => {
+                    statusMessage.style.display = 'none';
+                    requestAnimationFrame(gameLoop);
+                }, 2000);
+            }
+        }
+
+        function gameLoop() {
+            if (gameState === 'START' || gameState === 'WON') return;
+
+            // X Movement (Left / Right)
+            if ((keys['ArrowLeft'] || keys['a']) && rocketX > 40) {
+                rocketX -= speed;
+            }
+            if ((keys['ArrowRight'] || keys['d']) && rocketX < window.innerWidth - 40) {
+                rocketX += speed;
+            }
+            rocket.style.left = `${rocketX}px`;
+
+            // Tilt rocket
+            if (keys['ArrowLeft'] || keys['a']) {
+                rocket.style.transform = `translateX(-50%) rotate(-15deg)`;
+            } else if (keys['ArrowRight'] || keys['d']) {
+                rocket.style.transform = `translateX(-50%) rotate(15deg)`;
+            } else {
+                rocket.style.transform = `translateX(-50%) rotate(0deg)`;
+            }
+
+            if (gameState === 'FLYING_TO_MOON') {
+                flightProgress++;
+                missionStatus.innerText = "Mission: Flug zum Mond...";
+                
+                // Earth goes down
+                earth.style.bottom = `${-800 - flightProgress * 10}px`;
+                
+                // Rocket goes up slightly
+                if (rocketY < window.innerHeight / 2) {
+                    rocketY += 2;
+                    rocket.style.bottom = `${rocketY}px`;
+                }
+                
+                // Moon starts appearing from top
+                if (flightProgress > FLIGHT_TIME / 2) {
+                    const moonOffset = (flightProgress - FLIGHT_TIME/2) * 5;
+                    // top starts at -1500, move it down to -800 to show lower half
+                    moon.style.top = `${-1500 + moonOffset}px`;
+                }
+
+                // Move stars down to simulate upward movement
+                starsBgPos += 2;
+                starsContainer.style.backgroundPosition = `0 ${starsBgPos}px`;
+
+                if (flightProgress >= FLIGHT_TIME) {
+                    gameState = 'ON_MOON';
+                    missionStatus.innerText = "Mission: Klicke auf die 10 Mondsteine!";
+                    flame.style.display = 'none'; // land on moon
+                    
+                    // Show stones
+                    const stones = document.querySelectorAll('.moon-stone');
+                    stones.forEach(stone => stone.style.visibility = 'visible');
+                    
+                    return; // Pause game loop while finding stones
+                }
+
+            } else if (gameState === 'FLYING_TO_EARTH') {
+                flightProgress++;
+                flame.style.display = 'block'; // engines back on
+                // Rotate rocket downwards for visual flair
+                rocket.style.transform = `translateX(-50%) rotate(180deg)`;
+                
+                // Moon goes UP (away)
+                moon.style.top = `${(-1500 + (FLIGHT_TIME/2)*5) - flightProgress * 15}px`;
+
+                // Earth comes UP (closer)
+                if (flightProgress > FLIGHT_TIME / 2) {
+                    const earthOffset = (flightProgress - FLIGHT_TIME/2) * 15;
+                    earth.style.bottom = `${(-800 - FLIGHT_TIME*10) + earthOffset}px`;
+                }
+
+                // Move stars UP to simulate downward movement
+                starsBgPos -= 2;
+                starsContainer.style.backgroundPosition = `0 ${starsBgPos}px`;
+
+                if (flightProgress >= FLIGHT_TIME) {
+                    // Reached Earth
+                    gameState = 'WON';
+                    missionStatus.innerText = "Mission: Erfolgreich abgeschlossen!";
+                    statusMessage.innerHTML = "🏆 YAY! 🏆<br>Du bist mit allen Mondsteinen<br>sicher zurückgekehrt!";
+                    statusMessage.style.borderColor = "#ffeb3b";
+                    statusMessage.style.display = 'block';
+                    flame.style.display = 'none'; // engines off
+                    
+                    rocket.style.transform = `translateX(-50%) rotate(0deg)`; // upright on landing
+                    rocket.style.bottom = `200px`; // Base position on earth visually
+                    earth.style.bottom = `-800px`;
+                    return;
+                }
+            }
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        // Input Listeners
+        window.addEventListener('keydown', (e) => {
+            keys[e.key] = true;
+        });
+
+        window.addEventListener('keyup', (e) => {
+            keys[e.key] = false;
+        });
+
+        startBtn.addEventListener('click', () => {
+            startBtn.style.display = 'none';
+            gameState = 'FLYING_TO_MOON';
+            flame.style.display = 'block'; // engines on
+            requestAnimationFrame(gameLoop);
+        });
+
+        // Init
+        createStones();
+        
+        // Initial Draw
+        rocket.style.bottom = '200px';
+
+    </script>
+</body>
+</html>

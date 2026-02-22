@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Auto und Tier Rettungsspiel</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            color: #fff;
+            overflow: hidden;
+        }
+
+        #game-container {
+            position: relative;
+            width: 600px;
+            height: 800px;
+            background: #444; /* Asphalt */
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* UI Elements */
+        #ui-layer {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            right: 20px;
+            display: flex;
+            justify-content: space-between;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        #score-board {
+            background: rgba(0,0,0,0.6);
+            padding: 10px 20px;
+            border-radius: 20px;
+            font-size: 24px;
+            font-weight: bold;
+            backdrop-filter: blur(5px);
+        }
+
+        #controls-hint {
+            background: rgba(255,255,255,0.1);
+            padding: 10px 20px;
+            border-radius: 20px;
+            font-size: 16px;
+            backdrop-filter: blur(5px);
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+
+        /* Screens */
+        #start-screen, #accident-menu {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(15, 23, 42, 0.85); /* Dark blur */
+            backdrop-filter: blur(10px);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 40px;
+            z-index: 20;
+            transition: opacity 0.3s ease;
+        }
+
+        #start-screen h1 {
+            font-size: 48px;
+            margin-bottom: 20px;
+            background: linear-gradient(90deg, #ff8a00, #e52e71);
+            background-clip: text;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        #start-screen p {
+            font-size: 20px;
+            margin-bottom: 40px;
+            line-height: 1.5;
+            color: #cbd5e1;
+        }
+
+        .primary-btn {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            border: none;
+            padding: 15px 40px;
+            border-radius: 30px;
+            font-size: 24px;
+            font-weight: bold;
+            color: white;
+            cursor: pointer;
+            box-shadow: 0 10px 20px rgba(16, 185, 129, 0.3);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .primary-btn:hover {
+            transform: translateY(-3px) scale(1.05);
+            box-shadow: 0 15px 25px rgba(16, 185, 129, 0.4);
+        }
+
+        .primary-btn:active {
+            transform: translateY(1px);
+        }
+
+        /* Accident screen styling */
+        #accident-menu {
+            background: rgba(220, 38, 38, 0.9);
+        }
+
+        #accident-menu h2 {
+            font-size: 60px;
+            margin-bottom: 10px;
+            color: #fff;
+            text-shadow: 0 5px 15px rgba(0,0,0,0.5);
+        }
+
+        #accident-menu p {
+            font-size: 24px;
+            margin-bottom: 30px;
+        }
+
+        .help-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            width: 80%;
+        }
+
+        .help-btn {
+            background: rgba(255, 255, 255, 0.1);
+            border: 2px solid rgba(255, 255, 255, 0.5);
+            color: white;
+            padding: 15px;
+            border-radius: 12px;
+            font-size: 22px;
+            cursor: pointer;
+            backdrop-filter: blur(5px);
+            transition: all 0.3s ease;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-weight: bold;
+        }
+
+        .help-btn:hover {
+            background: rgba(255, 255, 255, 0.25);
+            border-color: white;
+            transform: translateX(10px);
+        }
+
+        .hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+    <div id="game-container">
+        <!-- The Game Canvas -->
+        <canvas id="gameCanvas" width="600" height="800"></canvas>
+        
+        <!-- Score/Info UI -->
+        <div id="ui-layer">
+            <div id="score-board">Punkte: <span id="score">0</span></div>
+            <div id="controls-hint">Drücke <strong>LEERTASTE</strong> oder <strong>TAP</strong> zum Bremsen!</div>
+        </div>
+
+        <!-- Accident Menu (Right Side) -->
+        <div id="accident-menu" class="hidden">
+            <h2>UNFALL!</h2>
+            <p>Rufe Hilfe mit den Knöpfen:</p>
+            <div class="help-buttons">
+                <button id="btn-police" class="help-btn">🚓 Polizei</button>
+                <button id="btn-ambulance" class="help-btn">🚑 Krankenwagen</button>
+                <button id="btn-towtruck" class="help-btn">🚜 Abschleppdienst</button>
+            </div>
+        </div>
+
+        <!-- Start Screen -->
+        <div id="start-screen">
+            <h1>Auto Rettungsspiel</h1>
+            <p>Fahre vorsichtig! Tiere überqueren die Straße. Brems rechtzeitig, um keinen Unfall zu bauen.</p>
+            <button id="btn-start" class="primary-btn">Start</button>
+        </div>
+    </div>
+    
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        const startScreen = document.getElementById('start-screen');
+        const accidentMenu = document.getElementById('accident-menu');
+        const scoreElement = document.getElementById('score');
+        const startBtn = document.getElementById('btn-start');
+
+        // Help buttons
+        const btnPolice = document.getElementById('btn-police');
+        const btnAmbulance = document.getElementById('btn-ambulance');
+        const btnTow = document.getElementById('btn-towtruck');
+
+        // Game state variables
+        let animationId = null;
+        let isGameRunning = false;
+        let isBraking = false;
+        let gameSpeed = 8;
+        let currentSpeed = 0; // Starts at 0, accelerates to gameSpeed
+        let score = 0;
+        let distance = 0;
+        let isGameOver = false;
+        let animals = [];
+        let particles = [];
+        let roadLines = [];
+
+        // Car setup
+        const car = {
+            x: canvas.width / 2 - 30, // 60px wide
+            y: canvas.height - 150,   // 100px tall
+            width: 60,
+            height: 100,
+            color: '#e74c3c'
+        };
+
+        // Initialize Road Lines
+        for (let i = 0; i < canvas.height; i += 60) { // Dashed line setup
+            roadLines.push(i);
+        }
+
+        // Animal Emoji list for variety
+        const animalEmojis = ['🦌', '🐄', '🐖', '🐑', '🐕', '🐈'];
+
+        class Animal {
+            constructor() {
+                this.size = 50; // Hitbox size
+                // Start side: 0 (left) or 1 (right)
+                const side = Math.random() > 0.5 ? 1 : 0;
+                this.x = side === 1 ? canvas.width + 10 : -this.size - 10;
+                this.y = -150 - Math.random() * 200; // spawn slightly randomly above screen
+                this.vx = side === 1 ? -(1.5 + Math.random()) : (1.5 + Math.random());
+                // the animal needs an emoji
+                this.emoji = animalEmojis[Math.floor(Math.random() * animalEmojis.length)];
+                this.crossed = false;
+            }
+
+            update() {
+                // Animal moves down relative to the car speed
+                this.y += currentSpeed;
+                
+                // Animal also crosses the street horizontally always
+                this.x += this.vx;
+
+                // If it goes off screen on the other side, it's done crossing.
+                if ((this.vx > 0 && this.x > canvas.width + 20) || (this.vx < 0 && this.x < -this.size - 20)) {
+                    this.crossed = true;
+                }
+            }
+
+            draw() {
+                ctx.font = `${this.size}px Arial`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.shadowColor = 'rgba(0,0,0,0.5)';
+                ctx.shadowBlur = 10;
+                ctx.fillText(this.emoji, this.x + this.size/2, this.y + this.size/2);
+                ctx.shadowBlur = 0;
+            }
+        }
+
+        class Particle {
+            constructor(x, y) {
+                this.x = x;
+                this.y = y;
+                this.vx = (Math.random() - 0.5) * 15;
+                this.vy = (Math.random() - 0.5) * 15 - 5;
+                this.life = 1.0;
+                this.color = Math.random() > 0.5 ? '#ff9a00' : '#e63946';
+                this.size = Math.random() * 10 + 5;
+            }
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+                this.vy += 0.2; // gravity
+                this.life -= 0.02;
+            }
+            draw() {
+                ctx.fillStyle = this.color;
+                ctx.globalAlpha = this.life;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.globalAlpha = 1.0;
+            }
+        }
+
+        function spawnAnimal() {
+            // Only spawn if enough distance since last spawn, or randomly
+            if (Math.random() < 0.015 && currentSpeed > 2 && animals.length < 2) {
+                // Also don't spawn if there's already an animal very high up
+                const canSpawn = animals.every(a => a.y > 100);
+                if (canSpawn) {
+                    animals.push(new Animal());
+                }
+            }
+        }
+
+        function drawCar(x, y, btnMode = false) {
+            if(!btnMode) {
+                // Add shadow
+                ctx.shadowColor = 'rgba(0,0,0,0.8)';
+                ctx.shadowOffsetY = 10;
+                ctx.shadowBlur = 15;
+            }
+
+            // Car Body
+            ctx.fillStyle = isGameOver && !btnMode ? '#333' : car.color;
+            ctx.beginPath();
+            ctx.roundRect(x, y, car.width, car.height, 15);
+            ctx.fill();
+
+            ctx.shadowBlur = 0;
+            ctx.shadowOffsetY = 0;
+
+            // Roof
+            ctx.fillStyle = 'rgba(0,0,0,0.5)';
+            ctx.beginPath();
+            ctx.roundRect(x + 10, y + 25, car.width - 20, 40, 5);
+            ctx.fill();
+
+            // Windshield
+            ctx.fillStyle = '#87CEFA';
+            ctx.beginPath();
+            ctx.roundRect(x + 10, y + 15, car.width - 20, 15, 3);
+            ctx.fill();
+
+            // Headlights
+            if (!btnMode && isBraking && !isGameOver) {
+                ctx.fillStyle = '#ff0000'; // Brake lights
+                ctx.fillRect(x + 5, y + car.height - 5, 12, 8);
+                ctx.fillRect(x + car.width - 17, y + car.height - 5, 12, 8);
+            } else if (!isGameOver) {
+                ctx.fillStyle = '#ffea00'; // Normal Headlights at front
+                ctx.fillRect(x + 5, y - 5, 12, 8);
+                ctx.fillRect(x + car.width - 17, y - 5, 12, 8);
+            }
+        }
+
+        function resetGame() {
+            if (animationId) {
+                cancelAnimationFrame(animationId);
+            }
+            
+            animals = [];
+            particles = [];
+            score = 0;
+            distance = 0;
+            scoreElement.innerText = '0';
+            currentSpeed = 0;
+            isBraking = false;
+            isGameOver = false;
+            isGameRunning = true;
+            car.color = '#e74c3c';
+            
+            startScreen.classList.add('hidden');
+            accidentMenu.classList.add('hidden');
+            
+            gameLoop();
+        }
+
+        function createAccident(x, y) {
+            if(isGameOver) return; // Prevent multiple calls
+            for(let i=0; i<30; i++) {
+                particles.push(new Particle(x, y));
+            }
+            isGameOver = true;
+            showAccidentMenu();
+        }
+
+        function showAccidentMenu() {
+            // Show after small delay so explosion is seen
+            setTimeout(() => {
+                accidentMenu.classList.remove('hidden');
+            }, 1500);
+        }
+
+        function checkCollision(animal) {
+            // Basic Axis-Aligned Bounding Box (AABB) collision
+            let padding = 10; // make hit box a bit smaller than sprite to be forgiving
+            if (car.x + padding < animal.x + animal.size - padding &&
+                car.x + car.width - padding > animal.x + padding &&
+                car.y + padding < animal.y + animal.size - padding &&
+                car.y + car.height - padding > animal.y + padding) {
+                return true;
+            }
+            return false;
+        }
+
+        function updateState() {
+            if (!isGameRunning) return;
+            
+            if (isGameOver) {
+                currentSpeed *= 0.9; // Stop completely on accident
+                particles.forEach(p => p.update());
+                particles = particles.filter(p => p.life > 0);
+                return;
+            }
+
+            // Accelerate or brake
+            if (isBraking) {
+                currentSpeed -= 0.6;
+                if (currentSpeed < 0) currentSpeed = 0;
+            } else {
+                currentSpeed += 0.1;
+                if (currentSpeed > gameSpeed) currentSpeed = gameSpeed;
+            }
+
+            // Update Distance & Score
+            distance += currentSpeed;
+            let newScore = Math.floor(distance / 100);
+            if(newScore > score) {
+                score = newScore;
+                scoreElement.innerText = score;
+            }
+
+            // Move road lines
+            for (let i = 0; i < roadLines.length; i++) {
+                roadLines[i] += currentSpeed;
+                if (roadLines[i] >= canvas.height) {
+                    roadLines[i] -= canvas.height + 60;
+                }
+            }
+
+            // Spawn and update animals
+            spawnAnimal();
+            animals.forEach(animal => {
+                const oldY = animal.y;
+                animal.update();
+                if (checkCollision(animal)) {
+                    createAccident(animal.x + animal.size/2, animal.y + animal.size/2);
+                } else if (animal.y > canvas.height + 100) {
+                    // Missed but animal went off screen bottom
+                    animal.crossed = true;
+                }
+            });
+
+            animals = animals.filter(a => !a.crossed);
+        }
+
+        function drawGame() {
+            // Clear canvas
+            ctx.fillStyle = '#444'; // Asphalt color
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Draw grass on sides
+            ctx.fillStyle = '#2e7d32'; // Green grass
+            ctx.fillRect(0, 0, 50, canvas.height);
+            ctx.fillRect(canvas.width - 50, 0, 50, canvas.height);
+
+            // Draw curb
+            ctx.fillStyle = '#bbb';
+            ctx.fillRect(50, 0, 5, canvas.height);
+            ctx.fillRect(canvas.width - 55, 0, 5, canvas.height);
+
+            // Draw center road dashed line
+            ctx.fillStyle = '#fff';
+            roadLines.forEach(lineY => {
+                ctx.fillRect(canvas.width / 2 - 5, lineY, 10, 40);
+            });
+
+            // Draw animals
+            animals.forEach(animal => animal.draw());
+
+            // Draw Player Car
+            drawCar(car.x, car.y);
+
+            // Draw Particles
+            if (particles.length > 0) {
+                particles.forEach(p => p.draw());
+            }
+
+            // UI overlays if braking
+            if (isBraking && !isGameOver && currentSpeed > 0.1) {
+                ctx.fillStyle = 'rgba(255, 0, 0, 0.15)'; // slight red tint to screen when braking
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                
+                ctx.fillStyle = '#fff';
+                ctx.font = 'bold 36px Outfit';
+                ctx.textAlign = 'center';
+                ctx.shadowColor = 'rgba(0,0,0,0.8)';
+                ctx.shadowBlur = 5;
+                ctx.fillText('BREMSEN!', canvas.width / 2, car.y - 40);
+                ctx.shadowBlur = 0;
+            }
+        }
+
+        function gameLoop() {
+            updateState();
+            drawGame();
+            
+            if (isGameRunning) {
+                animationId = requestAnimationFrame(gameLoop);
+            }
+        }
+
+        // Initial draw to show background before start
+        drawGame();
+
+        // Inputs
+        window.addEventListener('keydown', (e) => {
+            if (e.code === 'Space') {
+                isBraking = true;
+            }
+        });
+        window.addEventListener('keyup', (e) => {
+            if (e.code === 'Space') {
+                isBraking = false;
+            }
+        });
+
+        // Touch/Click inputs
+        canvas.addEventListener('mousedown', () => isBraking = true);
+        window.addEventListener('mouseup', () => isBraking = false);
+        canvas.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            isBraking = true;
+        }, { passive: false });
+        window.addEventListener('touchend', (e) => {
+            isBraking = false;
+        }, { passive: false });
+
+        // Start game
+        startBtn.addEventListener('click', resetGame);
+
+        // Help buttons to restart game after accident
+        btnPolice.addEventListener('click', () => {
+            alert("Die Polizei sichert die Unfallstelle ab!");
+            resetGame();
+        });
+
+        btnAmbulance.addEventListener('click', () => {
+            alert("Der Krankenwagen kümmert sich um die Verletzten!");
+            resetGame();
+        });
+
+        btnTow.addEventListener('click', () => {
+            alert("Der Abschleppdienst räumt dein Auto weg!");
+            resetGame();
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bauch-Ballon zum Mars</title>
+    <style>
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #87CEEB; /* Start in Himmelblau (Wohnung) */
+            font-family: 'Comic Sans MS', cursive, sans-serif;
+            color: #333;
+            transition: background-color 2s;
+        }
+
+        #game-container {
+            width: 100%;
+            height: 100%;
+            position: relative;
+        }
+
+        /* Wohnung & Weltraum Hintergründe */
+        #room-bg {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 400px;
+            background: linear-gradient(to top, #d2b48c, #f5deb3);
+            border-top: 10px solid #8b4513;
+            z-index: 1;
+            transition: transform 1s;
+        }
+        
+        #room-wall {
+            position: absolute;
+            bottom: 400px;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: repeating-linear-gradient(45deg, #f0e68c 25%, transparent 25%, transparent 75%, #f0e68c 75%, #f0e68c), repeating-linear-gradient(45deg, #f0e68c 25%, #fffacd 25%, #fffacd 75%, #f0e68c 75%, #f0e68c);
+            background-position: 0 0, 20px 20px;
+            background-size: 40px 40px;
+            z-index: 1;
+            transition: transform 1s;
+            opacity: 0.8;
+        }
+
+        #space-bg {
+            position: absolute;
+            top: -200%;
+            left: 0;
+            width: 100%;
+            height: 200%;
+            background: radial-gradient(circle at 50% 10%, #111, #000);
+            z-index: 0;
+            transition: transform 2s;
+        }
+
+        #mars {
+            position: absolute;
+            top: -800px; /* Start hidden above screen */
+            left: 50%;
+            transform: translateX(-50%);
+            width: 800px;
+            height: 800px;
+            background: radial-gradient(circle at 40% 40%, #e57373, #d32f2f, #b71c1c);
+            border-radius: 50%;
+            box-shadow: 0 0 50px #d32f2f;
+            z-index: 2;
+            transition: top 1s linear;
+        }
+
+        /* Der Spieler (Mensch + Bauch) */
+        #player {
+            position: absolute;
+            bottom: 50px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            z-index: 10;
+            transition: bottom 0.5s ease-out;
+        }
+
+        #head {
+            width: 60px;
+            height: 60px;
+            background-color: #ffccaa;
+            border-radius: 50%;
+            border: 3px solid #333;
+            position: relative;
+            z-index: 12;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 30px;
+        }
+
+        #belly {
+            width: 80px;
+            height: 100px;
+            background: radial-gradient(circle at 30% 30%, #4caf50, #388e3c);
+            border-radius: 40px;
+            border: 3px solid #333;
+            margin-top: -10px;
+            z-index: 11;
+            transition: width 0.3s, height 0.3s, border-radius 0.3s, border 0.3s;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            box-shadow: inset -10px -10px 20px rgba(0,0,0,0.2);
+        }
+
+        #legs {
+            width: 40px;
+            height: 40px;
+            background-color: #1565c0;
+            border: 3px solid #333;
+            border-top: none;
+            border-radius: 0 0 10px 10px;
+            margin-top: -5px;
+            z-index: 10;
+            transition: opacity 0.5s;
+        }
+
+        /* Essens-Items (Pizza, Burger, etc) */
+        .food-item {
+            position: absolute;
+            font-size: 40px;
+            cursor: pointer;
+            user-select: none;
+            z-index: 15;
+            transition: transform 0.2s;
+            filter: drop-shadow(2px 4px 6px rgba(0,0,0,0.3));
+        }
+
+        .food-item:hover {
+            transform: scale(1.2);
+        }
+
+        /* UI */
+        #ui-layer {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            font-size: 24px;
+            background: rgba(255, 255, 255, 0.8);
+            padding: 15px;
+            border-radius: 10px;
+            border: 3px solid #333;
+            z-index: 100;
+        }
+
+        #mission-status {
+            font-size: 20px;
+            color: #d32f2f;
+            margin-top: 10px;
+            font-weight: bold;
+        }
+
+        #status-message {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 36px;
+            text-align: center;
+            background: rgba(255, 255, 255, 0.9);
+            padding: 40px;
+            border-radius: 20px;
+            border: 5px solid #d32f2f;
+            display: none;
+            z-index: 200;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+
+        #start-btn {
+            position: absolute;
+            top: 60%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            padding: 15px 40px;
+            font-size: 28px;
+            background-color: #4caf50;
+            color: #fff;
+            border: 4px solid #388e3c;
+            border-radius: 15px;
+            cursor: pointer;
+            z-index: 200;
+            font-family: inherit;
+            font-weight: bold;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+            display: none; /* Zeigen nach dem Start, oder beim Neustart */
+        }
+
+        #start-btn:hover {
+            background-color: #66bb6a;
+            transform: translate(-50%, -52%);
+        }
+
+        .star {
+            position: absolute;
+            background-color: #fff;
+            border-radius: 50%;
+            display: none; /* Show only in space */
+        }
+    </style>
+</head>
+<body>
+
+    <div id="game-container">
+        
+        <!-- Backgrounds -->
+        <div id="space-bg">
+            <div id="stars"></div>
+        </div>
+        <div id="room-wall"></div>
+        <div id="room-bg"></div>
+        <div id="mars"></div>
+
+        <!-- Player -->
+        <div id="player">
+            <div id="head">😋</div>
+            <div id="belly"></div>
+            <div id="legs"></div>
+        </div>
+
+        <!-- Food Container -->
+        <div id="food-container"></div>
+
+        <!-- UI -->
+        <div id="ui-layer">
+            <div>Gegessenes Essen: <span id="food-count">0</span> / 20</div>
+            <div id="mission-status">Mission: Iss ganz viel Essen!</div>
+        </div>
+
+        <button id="start-btn">Nochmal Spielen</button>
+        <div id="status-message"></div>
+    </div>
+
+    <script>
+        // Game State
+        let gameState = 'EATING'; // EATING, FLYING_TO_SPACE, FLYING_TO_MARS, WON
+        let foodEaten = 0;
+        const FOOD_TO_FLY = 20; // How much food needed to fly
+        
+        let bellyWidth = 80;
+        let bellyHeight = 100;
+        
+        // DOM Elements
+        const player = document.getElementById('player');
+        const head = document.getElementById('head');
+        const belly = document.getElementById('belly');
+        const legs = document.getElementById('legs');
+        const foodContainer = document.getElementById('food-container');
+        const foodCountDisplay = document.getElementById('food-count');
+        const missionStatus = document.getElementById('mission-status');
+        const statusMessage = document.getElementById('status-message');
+        const startBtn = document.getElementById('start-btn');
+        
+        // Backgrounds
+        const roomBg = document.getElementById('room-bg');
+        const roomWall = document.getElementById('room-wall');
+        const spaceBg = document.getElementById('space-bg');
+        const mars = document.getElementById('mars');
+        
+        const foodEmojis = ['🍕', '🍔', '🍟', '🌭', '🍩', '🍪', '🍫', '🍰', '🥐', '🍗'];
+
+        // Sounds (Using Web Audio API)
+        let audioCtx;
+        function initAudio() {
+            if(!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+        }
+
+        function playSound(type) {
+            initAudio();
+            if(audioCtx.state === 'suspended') audioCtx.resume();
+            
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            
+            if (type === 'eat') {
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(400, audioCtx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(800, audioCtx.currentTime + 0.1);
+                gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.1);
+            } else if (type === 'fart') {
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(100, audioCtx.currentTime);
+                osc.frequency.linearRampToValueAtTime(50, audioCtx.currentTime + 0.5);
+                
+                // Add some "flubber" modulation using an LFO
+                const lfo = audioCtx.createOscillator();
+                lfo.type = 'sine';
+                lfo.frequency.value = 20;
+                const lfoGain = audioCtx.createGain();
+                lfoGain.gain.value = 50;
+                lfo.connect(lfoGain);
+                lfoGain.connect(osc.frequency);
+                lfo.start();
+                lfo.stop(audioCtx.currentTime + 0.5);
+
+                gain.gain.setValueAtTime(0.5, audioCtx.currentTime);
+                gain.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 0.5);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.5);
+            } else if (type === 'land') {
+                osc.type = 'square';
+                osc.frequency.setValueAtTime(150, audioCtx.currentTime);
+                osc.frequency.setValueAtTime(200, audioCtx.currentTime + 0.2);
+                osc.frequency.setValueAtTime(300, audioCtx.currentTime + 0.4);
+                gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+                gain.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 0.6);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.6);
+            }
+        }
+
+        // Setup Stars
+        function createStars() {
+            const starsContainer = document.getElementById('stars');
+            for(let i=0; i<100; i++) {
+                const star = document.createElement('div');
+                star.className = 'star';
+                star.style.left = `${Math.random() * 100}%`;
+                star.style.top = `${Math.random() * 100}%`;
+                const size = Math.random() * 3 + 1;
+                star.style.width = `${size}px`;
+                star.style.height = `${size}px`;
+                star.style.opacity = Math.random();
+                starsContainer.appendChild(star);
+            }
+        }
+        createStars();
+
+        // Spawn food slowly
+        function spawnFood() {
+            if (gameState !== 'EATING') return;
+
+            const food = document.createElement('div');
+            food.className = 'food-item';
+            food.innerText = foodEmojis[Math.floor(Math.random() * foodEmojis.length)];
+            
+            // Random position at top of room
+            const x = Math.random() * (window.innerWidth - 80) + 40;
+            food.style.left = `${x}px`;
+            food.style.top = `-50px`;
+
+            foodContainer.appendChild(food);
+
+            // Falling animation
+            let y = -50;
+            const fallSpeed = Math.random() * 2 + 2;
+            
+            function fall() {
+                if (gameState !== 'EATING') {
+                    if (food.parentNode) food.parentNode.removeChild(food);
+                    return;
+                }
+                
+                y += fallSpeed;
+                food.style.top = `${y}px`;
+
+                // If hit ground, stay there
+                if (y > window.innerHeight - 80) {
+                    y = window.innerHeight - 80;
+                    food.style.top = `${y}px`;
+                } else {
+                    requestAnimationFrame(fall);
+                }
+            }
+            requestAnimationFrame(fall);
+
+            // Click to eat
+            food.addEventListener('mousedown', () => {
+                eatFood(food);
+            });
+            food.addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                eatFood(food);
+            }, {passive: false});
+
+            // Schedule next food
+            setTimeout(spawnFood, Math.random() * 800 + 400); // 0.4s to 1.2s delay
+        }
+
+        function eatFood(food) {
+            if (gameState !== 'EATING') return;
+            
+            playSound('eat');
+            if (food.parentNode) food.parentNode.removeChild(food);
+            
+            foodEaten++;
+            foodCountDisplay.innerText = foodEaten;
+
+            // Grow belly
+            bellyWidth += 15;
+            bellyHeight += 15;
+            
+            belly.style.width = `${bellyWidth}px`;
+            belly.style.height = `${bellyHeight}px`;
+            
+            // Make belly rounder as it grows to represent balloon
+            const radius = Math.min(bellyWidth, bellyHeight) / 2;
+            belly.style.borderRadius = `${radius}px`;
+
+            // Change face randomly based on how full
+            if (foodEaten > FOOD_TO_FLY * 0.8) {
+                head.innerText = '😵'; // Too full
+                belly.style.background = 'radial-gradient(circle at 30% 30%, #e64a19, #c62828)'; // Red, about to burst
+            } else if (foodEaten > FOOD_TO_FLY * 0.4) {
+                head.innerText = '🤪';
+                belly.style.background = 'radial-gradient(circle at 30% 30%, #fbc02d, #f57f17)'; // Yellowish
+            }
+
+            if (foodEaten >= FOOD_TO_FLY) {
+                startLiftOff();
+            }
+        }
+
+        // Liftoff logic
+        function startLiftOff() {
+            gameState = 'FLYING_TO_SPACE';
+            
+            missionStatus.innerText = "Mission: Du bist sooo voll! Du fliegst!";
+            head.innerText = '😱';
+            
+            playSound('fart'); // Funny lift off sound
+            
+            // UI styling for space
+            document.getElementById('ui-layer').style.background = 'rgba(0,0,0,0.8)';
+            document.getElementById('ui-layer').style.color = '#fff';
+
+            // Shrink legs to look like they are dangling
+            legs.style.width = '20px';
+            legs.style.marginTop = '-10px';
+            legs.style.borderRadius = '10px';
+
+            // Animation Loop to go up
+            let playerY = 50; // starting bottom
+            const liftSpeed = 5;
+            
+            const stars = document.querySelectorAll('.star');
+            stars.forEach(s => s.style.display = 'block'); // Show stars
+
+            function fly() {
+                if (gameState === 'FLYING_TO_SPACE') {
+                    document.body.style.backgroundColor = '#0b1930'; // Darken sky
+                    
+                    playerY += liftSpeed;
+                    player.style.bottom = `${playerY}px`;
+                    roomBg.style.transform = `translateY(${playerY}px)`;
+                    roomWall.style.transform = `translateY(${playerY}px)`;
+
+                    if (playerY > window.innerHeight) {
+                        // Reached space
+                        gameState = 'FLYING_TO_MARS';
+                        
+                        // Enter Mars flight
+                        missionStatus.innerText = "Mission: Flug zum Mars! Steuer mit den Pfeiltasten/W,A,S,D oder Touch!";
+                        
+                        // Setup space physics
+                        rocketToMars();
+                        return;
+                    }
+                    requestAnimationFrame(fly);
+                }
+            }
+            requestAnimationFrame(fly);
+        }
+
+        // Space Physics
+        let playerX = window.innerWidth / 2;
+        let pWorldY = 0; // Space altitude
+        let velocityX = 0;
+        let marsOffset = window.innerHeight + 1000; // Mars is far away
+        
+        const keys = {};
+
+        function rocketToMars() {
+            player.style.bottom = '50%'; // Stay in middle of screen
+            spaceBg.style.top = '0';
+            
+            // Hide the room completely
+            roomBg.style.display = 'none';
+            roomWall.style.display = 'none';
+            
+            head.innerText = '😎';
+
+            // Input handlers
+            window.addEventListener('keydown', (e) => keys[e.key] = true);
+            window.addEventListener('keyup', (e) => keys[e.key] = false);
+
+            function updateMarsFlight() {
+                if(gameState !== 'FLYING_TO_MARS') return;
+
+                // Move left/right
+                if (keys['ArrowLeft'] || keys['a']) velocityX -= 0.5;
+                if (keys['ArrowRight'] || keys['d']) velocityX += 0.5;
+                
+                velocityX *= 0.9; // Friction
+                playerX += velocityX;
+
+                // Bounds
+                const maxW = bellyWidth / 2;
+                if (playerX < maxW) playerX = maxW;
+                if (playerX > window.innerWidth - maxW) playerX = window.innerWidth - maxW;
+
+                player.style.left = `${playerX}px`;
+
+                // Tilt player slightly
+                player.style.transform = `translateX(-50%) rotate(${velocityX * 2}deg)`;
+
+                // Always flying UP (moving background DOWN)
+                pWorldY += 8;
+                
+                // Parallax stars
+                const spaceTransY = pWorldY % 1000;
+                spaceBg.style.transform = `translateY(${spaceTransY}px)`;
+
+                // Bring Mars down
+                if (pWorldY > 300) {
+                    marsOffset -= 8;
+                    // top starts at -800, move it down to make it big
+                    mars.style.top = `${window.innerHeight / 2 - 400 - marsOffset}px`;
+                    
+                    if (marsOffset <= -300) { // Mars covers screen
+                        landOnMars();
+                        return;
+                    }
+                }
+
+                requestAnimationFrame(updateMarsFlight);
+            }
+            
+            // Add touch drag to move
+            let isDragging = false;
+            window.addEventListener('touchstart', (e) => {
+                isDragging = true;
+                playerX = e.touches[0].clientX;
+            }, {passive:true});
+            window.addEventListener('touchmove', (e) => {
+                if (isDragging) {
+                    playerX = e.touches[0].clientX;
+                }
+            }, {passive:true});
+            window.addEventListener('touchend', () => isDragging = false);
+
+
+            requestAnimationFrame(updateMarsFlight);
+        }
+
+        function landOnMars() {
+            gameState = 'WON';
+            playSound('land');
+            missionStatus.innerText = "Mission: Erfolgreich gelandet!";
+            head.innerText = '🤩';
+            
+            statusMessage.innerHTML = "🏆 YAY! 🏆<br>Du bist ein fliegender<br>Bauchballon auf dem Mars!";
+            statusMessage.style.borderColor = "#4caf50";
+            statusMessage.style.display = 'block';
+
+            startBtn.style.display = 'block';
+        }
+
+        startBtn.addEventListener('click', () => {
+            // Reset game simply by reloading the page
+            window.location.reload();
+        });
+
+        // Start eating phase
+        setTimeout(spawnFood, 1000);
+
+    </script>
+</body>
+</html>
