@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Iljas Spiele-Welt | Der ultimative Game-Hub</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #6366f1;
+            --secondary: #ec4899;
+            --accent: #f59e0b;
+            --background: #0f172a;
+            --card-bg: rgba(255, 255, 255, 0.05);
+            --card-border: rgba(255, 255, 255, 0.1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background-color: var(--background);
+            color: #fff;
+            min-height: 100vh;
+            overflow-x: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Hero Section with Generated Image */
+        header {
+            position: relative;
+            height: 60vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 20px;
+            background: linear-gradient(rgba(15, 23, 42, 0.4), rgba(15, 23, 42, 1)), 
+                        url('game_hub_background_1771776333646.png') no-repeat center center;
+            background-size: cover;
+            border-bottom: 2px solid var(--card-border);
+        }
+
+        header h1 {
+            font-size: clamp(3rem, 10vw, 5rem);
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: -2px;
+            background: linear-gradient(to right, #fff, #94a3b8);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+            text-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+
+        header p {
+            font-size: 1.5rem;
+            color: #94a3b8;
+            max-width: 600px;
+        }
+
+        /* Animated floating elements in background */
+        .glow-orb {
+            position: absolute;
+            width: 300px;
+            height: 300px;
+            background: radial-gradient(circle, var(--primary), transparent 70%);
+            border-radius: 50%;
+            filter: blur(60px);
+            opacity: 0.15;
+            z-index: -1;
+            animation: float 20s infinite alternate ease-in-out;
+        }
+
+        .orb-1 { top: 10%; left: 5%; }
+        .orb-2 { bottom: 10%; right: 5%; background: radial-gradient(circle, var(--secondary), transparent 70%); }
+
+        @keyframes float {
+            0% { transform: translate(0, 0); }
+            100% { transform: translate(50px, 50px); }
+        }
+
+        /* Game Grid */
+        main {
+            flex: 1;
+            padding: 60px 20px;
+            max-width: 1200px;
+            margin: 0 auto;
+            width: 100%;
+        }
+
+        .game-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 30px;
+        }
+
+        .game-card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 24px;
+            padding: 40px;
+            text-decoration: none;
+            color: inherit;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            backdrop-filter: blur(12px);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .game-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, transparent, rgba(255,255,255,0.05), transparent);
+            transform: translateX(-100%);
+            transition: transform 0.6s ease;
+        }
+
+        .game-card:hover {
+            transform: translateY(-15px) scale(1.02);
+            border-color: var(--primary);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.4), 0 0 20px rgba(99, 102, 241, 0.2);
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        .game-card:hover::before {
+            transform: translateX(100%);
+        }
+
+        .game-icon {
+            font-size: 4rem;
+            margin-bottom: 20px;
+            filter: drop-shadow(0 0 10px rgba(255,255,255,0.2));
+            transition: transform 0.3s ease;
+        }
+
+        .game-card:hover .game-icon {
+            transform: scale(1.2) rotate(5deg);
+        }
+
+        .game-card h2 {
+            font-size: 1.8rem;
+            margin-bottom: 12px;
+            font-weight: 700;
+        }
+
+        .game-card p {
+            color: #94a3b8;
+            line-height: 1.6;
+            font-size: 1rem;
+        }
+
+        /* Specific card colors on hover */
+        .card-auto:hover { border-color: #ef4444; box-shadow: 0 0 30px rgba(239, 68, 68, 0.2); }
+        .card-bagger:hover { border-color: #f59e0b; box-shadow: 0 0 30px rgba(245, 158, 11, 0.2); }
+        .card-ballon:hover { border-color: #10b981; box-shadow: 0 0 30px rgba(16, 185, 129, 0.2); }
+        .card-minecraft:hover { border-color: #84cc16; box-shadow: 0 0 30px rgba(132, 204, 22, 0.2); }
+        .card-weltraum:hover { border-color: #3b82f6; box-shadow: 0 0 30px rgba(59, 130, 246, 0.2); }
+        .card-airplane:hover { border-color: #ef4444; box-shadow: 0 0 30px rgba(239, 68, 68, 0.2); }
+
+        footer {
+            padding: 40px;
+            text-align: center;
+            border-top: 1px solid var(--card-border);
+            color: #64748b;
+            font-size: 0.9rem;
+        }
+
+        /* Responsive adjustments */
+        @media (max-width: 768px) {
+            header { height: 40vh; }
+            header h1 { font-size: 3rem; }
+            main { padding: 40px 15px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="glow-orb orb-1"></div>
+    <div class="glow-orb orb-2"></div>
+
+    <header>
+        <h1>Iljas Welt</h1>
+        <p>Wähle dein nächstes Abenteuer und hab viel Spaß!</p>
+    </header>
+
+    <main>
+        <div class="game-grid">
+            <a href="auto_spiel.html" class="game-card card-auto">
+                <div class="game-icon">🚓</div>
+                <h2>Auto Rettung</h2>
+                <p>Hilf den Tieren über die Straße und rufe die Polizei, wenn es kracht!</p>
+            </a>
+
+            <a href="new/bagger_spiel.html" class="game-card card-bagger">
+                <div class="game-icon">🚜</div>
+                <h2>Bagger Simulator</h2>
+                <p>Bewege Sand, belade LKWs und schau nach dem Strauß, der den Kopf in den Sand steckt!</p>
+            </a>
+
+            <a href="bauch_ballon_spiel.html" class="game-card card-ballon">
+                <div class="game-icon">🥪</div>
+                <h2>Bauch-Ballon</h2>
+                <p>Iss so viel du kannst, bis dein Bauch wie ein Ballon zum Mars fliegt!</p>
+            </a>
+
+            <a href="minecraft_spiel.html" class="game-card card-minecraft">
+                <div class="game-icon">⚒️</div>
+                <h2>Minecraft</h2>
+                <p>Grabe dich tief durch Erde und Stein bis zum Bedrock.</p>
+            </a>
+
+            <a href="weltraum_spiel.html" class="game-card card-weltraum">
+                <div class="game-icon">🛸</div>
+                <h2>Weltraum-Flug</h2>
+                <p>Steuere dein Ufo durch die Galaxie und meistere Missionen.</p>
+            </a>
+
+            <a href="fluegzeugspiel/index.html" class="game-card card-airplane">
+                <div class="game-icon">✈️</div>
+                <h2>Flugzeug Abenteuer</h2>
+                <p>Fliege den roten Doppeldecker und sammle goldene Sterne am Himmel.</p>
+            </a>
+        </div>
+    </main>
+
+    <footer>
+        <p>&copy; 2024 Iljas Spiele-Zentrale. Mit Liebe gemacht für einen kleinen Abenteurer.</p>
+    </footer>
+</body>
+</html>

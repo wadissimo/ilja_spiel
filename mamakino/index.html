@@ -1,0 +1,478 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Mamakino - Ein buntes Abenteuer</title>
+    <style>
+      :root {
+        --primary: #ff4757;
+        --secondary: #2f3542;
+        --accent: #eccc68;
+        --bg: #1e272e;
+        --text: #ffffff;
+      }
+
+      body {
+        margin: 0;
+        padding: 0;
+        font-family: "Outfit", "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        background-color: var(--bg);
+        color: var(--text);
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        height: 100vh;
+      }
+
+      header {
+        width: 100%;
+        padding: 20px;
+        text-align: center;
+        background: linear-gradient(135deg, #ff4757, #ff6b81);
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+        z-index: 10;
+      }
+
+      h1 {
+        margin: 0;
+        font-size: 2.5rem;
+        text-transform: uppercase;
+        letter-spacing: 5px;
+        text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+      }
+
+      #cinema-container {
+        flex: 1;
+        width: 100%;
+        max-width: 1200px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        padding: 20px;
+        position: relative;
+      }
+
+      #screen {
+        width: 100%;
+        aspect-ratio: 16/9;
+        background-color: #000;
+        border: 10px solid #2f3542;
+        border-radius: 10px;
+        box-shadow:
+          0 0 50px rgba(0, 0, 0, 0.8),
+          0 0 20px rgba(255, 71, 87, 0.2);
+        position: relative;
+        overflow: hidden;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+      }
+
+      #screen canvas {
+        width: 100%;
+        height: 100%;
+      }
+
+      #controls {
+        margin-top: 30px;
+        display: flex;
+        gap: 20px;
+        flex-wrap: wrap;
+        justify-content: center;
+      }
+
+      .movie-btn {
+        padding: 15px 30px;
+        font-size: 1.2rem;
+        border: none;
+        border-radius: 50px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        background: #2f3542;
+        color: white;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+      }
+
+      .movie-btn:hover {
+        transform: scale(1.1);
+        background: var(--primary);
+        box-shadow: 0 6px 12px rgba(255, 71, 87, 0.4);
+      }
+
+      .movie-btn.active {
+        background: var(--primary);
+        box-shadow: 0 0 15px var(--primary);
+      }
+
+      #overlay {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.7);
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        z-index: 5;
+        transition: opacity 0.5s ease;
+      }
+
+      #overlay.hidden {
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      .play-hint {
+        font-size: 2rem;
+        margin-bottom: 20px;
+        text-align: center;
+      }
+
+      #curtain-left,
+      #curtain-right {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        width: 50%;
+        background: #8e0000;
+        z-index: 6;
+        transition: transform 1.5s cubic-bezier(0.45, 0.05, 0.55, 0.95);
+        background-image: repeating-linear-gradient(
+          90deg,
+          #8e0000,
+          #8e0000 20px,
+          #a50000 21px,
+          #a50000 40px
+        );
+      }
+
+      #curtain-left {
+        left: 0;
+        transform-origin: left;
+      }
+      #curtain-right {
+        right: 0;
+        transform-origin: right;
+      }
+
+      .curtain-open #curtain-left {
+        transform: scaleX(0.1);
+      }
+      .curtain-open #curtain-right {
+        transform: scaleX(0.1);
+      }
+
+      #popcorn-btn {
+        position: absolute;
+        bottom: 20px;
+        right: 20px;
+        background: #f1c40f;
+        color: #000;
+        border: none;
+        border-radius: 50%;
+        width: 80px;
+        height: 80px;
+        font-size: 2rem;
+        cursor: pointer;
+        box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+        transition: transform 0.2s;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        z-index: 20;
+      }
+
+      #popcorn-btn:hover {
+        transform: scale(1.1) rotate(10deg);
+      }
+
+      #popcorn-btn:active {
+        transform: scale(0.9);
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>MAMAKINO</h1>
+    </header>
+
+    <div id="cinema-container">
+      <div id="screen" class="curtain-closed">
+        <div id="curtain-left"></div>
+        <div id="curtain-right"></div>
+        <canvas id="movieCanvas"></canvas>
+        <div id="overlay">
+          <div class="play-hint">Wähle einen Film! 🍿</div>
+        </div>
+      </div>
+
+      <div id="controls">
+        <button class="movie-btn" onclick="startMovie('dino')">
+          🦖 Dino Tanz
+        </button>
+        <button class="movie-btn" onclick="startMovie('space')">
+          🚀 Weltraum
+        </button>
+        <button class="movie-btn" onclick="startMovie('ocean')">
+          🐠 Unterwasser
+        </button>
+        <button class="movie-btn" onclick="startMovie('disco', this)">
+          💃 Disco Party
+        </button>
+      </div>
+
+      <button id="popcorn-btn" onclick="spawnPopcorn()" title="Popcorn!">🍿</button>
+    </div>
+    </div>
+
+    <script>
+      const canvas = document.getElementById("movieCanvas");
+      const ctx = canvas.getContext("2d");
+      const screen = document.getElementById("screen");
+      const overlay = document.getElementById("overlay");
+      let currentMovie = null;
+      let animationId = null;
+      let frames = 0;
+
+      // --- Audio System ---
+      let audioCtx = null;
+      function initAudio() {
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+      }
+
+      function playSound(freq, type = "sine", duration = 0.1, volume = 0.1) {
+        if (!audioCtx) return;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(volume, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      }
+
+      // --- Screen Management ---
+      function resize() {
+        canvas.width = canvas.offsetWidth;
+        canvas.height = canvas.offsetHeight;
+      }
+      window.addEventListener("resize", resize);
+      resize();
+
+      function startMovie(type, btn) {
+        initAudio();
+        if (animationId) cancelAnimationFrame(animationId);
+
+        document.querySelectorAll(".movie-btn").forEach((b) => b.classList.remove("active"));
+        if (btn) btn.classList.add("active");
+
+        overlay.classList.add("hidden");
+        screen.classList.remove("curtain-open");
+        
+        playSound(200, "square", 0.2);
+
+        setTimeout(() => {
+          screen.classList.add("curtain-open");
+          playSound(400, "sine", 0.3);
+          setTimeout(() => playSound(600, "sine", 0.3), 150);
+          currentMovie = type;
+          frames = 0;
+          animate();
+        }, 800);
+      }
+
+      // --- Popcorn Effect ---
+      let particles = [];
+      function spawnPopcorn() {
+        initAudio();
+        playSound(800, "sine", 0.05, 0.05);
+        for (let i = 0; i < 20; i++) {
+          particles.push({
+            x: Math.random() * canvas.width,
+            y: canvas.height + 20,
+            vy: -5 - Math.random() * 10,
+            vx: (Math.random() - 0.5) * 4,
+            r: 5 + Math.random() * 5,
+            rotation: Math.random() * Math.PI,
+            vr: (Math.random() - 0.5) * 0.2
+          });
+        }
+      }
+
+      function updateParticles() {
+        particles = particles.filter(p => p.y > -50 && p.y < canvas.height + 100);
+        particles.forEach(p => {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += 0.2; // Gravity
+          p.rotation += p.vr;
+
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rotation);
+          ctx.fillStyle = "#f1c40f";
+          ctx.beginPath();
+          ctx.arc(0, 0, p.r, 0, Math.PI * 2);
+          ctx.arc(p.r * 0.6, p.r * 0.3, p.r * 0.8, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        });
+      }
+
+      function animate() {
+        frames++;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        if (currentMovie === "dino") drawDino();
+        else if (currentMovie === "space") drawSpace();
+        else if (currentMovie === "ocean") drawOcean();
+        else if (currentMovie === "disco") drawDisco();
+
+        updateParticles();
+        animationId = requestAnimationFrame(animate);
+      }
+
+      // --- Movie: Dino Tanz ---
+      function drawDino() {
+        const x = canvas.width / 2;
+        const jumpY = Math.abs(Math.sin(frames * 0.1)) * -50;
+        const y = canvas.height / 2 + 50 + jumpY;
+
+        // Jungle
+        ctx.fillStyle = "#1b4d3e";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        
+        // Ground
+        ctx.fillStyle = "#3e2723";
+        ctx.fillRect(0, canvas.height - 60, canvas.width, 60);
+
+        // Dino
+        ctx.save();
+        ctx.translate(x, y);
+        const squash = 1 + Math.sin(frames * 0.1) * 0.1;
+        ctx.scale(squash, 2 - squash);
+
+        ctx.fillStyle = "#2ecc71";
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 70, 90, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.ellipse(50, -60, 40, 30, 0.2, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "white";
+        ctx.beginPath();
+        ctx.arc(60, -70, 10, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "black";
+        ctx.beginPath();
+        ctx.arc(65, -70, 5, 0, Math.PI * 2);
+        ctx.fill();
+        
+        ctx.restore();
+        
+        if (frames % 60 === 0) playSound(150, "triangle", 0.1, 0.05);
+      }
+
+      // --- Movie: Weltraum ---
+      function drawSpace() {
+        ctx.fillStyle = "#0a0a1a";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        for (let i = 0; i < 50; i++) {
+          const sx = (Math.sin(i) * 5000 + frames * (1 + (i % 3))) % canvas.width;
+          const sy = (Math.cos(i) * 5000) % canvas.height;
+          ctx.fillStyle = "white";
+          ctx.fillRect(sx, sy, 2, 2);
+        }
+
+        const rx = canvas.width / 2 + Math.cos(frames * 0.05) * 100;
+        const ry = canvas.height / 2 + Math.sin(frames * 0.05) * 50;
+        
+        ctx.save();
+        ctx.translate(rx, ry);
+        ctx.rotate(frames * 0.05 + Math.PI/2);
+        
+        // Flame
+        ctx.fillStyle = Math.random() > 0.5 ? "orange" : "red";
+        ctx.beginPath();
+        ctx.moveTo(-10, 30);
+        ctx.lineTo(0, 60 + Math.random() * 20);
+        ctx.lineTo(10, 30);
+        ctx.fill();
+
+        ctx.fillStyle = "#ecf0f1";
+        ctx.fillRect(-20, -30, 40, 60);
+        ctx.beginPath();
+        ctx.moveTo(-20, -30);
+        ctx.lineTo(0, -60);
+        ctx.lineTo(20, -30);
+        ctx.fill();
+        
+        ctx.restore();
+      }
+
+      // --- Movie: Unterwasser ---
+      function drawOcean() {
+        const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+        grad.addColorStop(0, "#3498db");
+        grad.addColorStop(1, "#2980b9");
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        for (let i = 0; i < 15; i++) {
+          const bx = (i * 100 + frames) % canvas.width;
+          const by = canvas.height - ((frames * 2 + i * 50) % (canvas.height + 100));
+          ctx.fillStyle = "rgba(255,255,255,0.3)";
+          ctx.beginPath();
+          ctx.arc(bx, by, 5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        const fx = (frames * 4) % (canvas.width + 200) - 100;
+        const fy = canvas.height/2 + Math.sin(frames * 0.1) * 30;
+        ctx.fillStyle = "#f1c40f";
+        ctx.beginPath();
+        ctx.ellipse(fx, fy, 40, 25, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(fx-35, fy); ctx.lineTo(fx-60, fy-20); ctx.lineTo(fx-60, fy+20);
+        ctx.fill();
+      }
+
+      // --- Movie: Disco ---
+      function drawDisco() {
+        ctx.fillStyle = "#000";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        
+        const colors = ["#ff4757", "#2ed573", "#1e90ff", "#eccc68", "#a29bfe"];
+        for (let i = 0; i < 5; i++) {
+          ctx.save();
+          ctx.translate(canvas.width / 2, 0);
+          ctx.rotate(Math.sin(frames * 0.03 + i) * 1.2);
+          ctx.fillStyle = colors[i] + "44";
+          ctx.beginPath();
+          ctx.moveTo(0,0); ctx.lineTo(-200, canvas.height); ctx.lineTo(200, canvas.height);
+          ctx.fill();
+          ctx.restore();
+        }
+        
+        ctx.fillStyle = "white";
+        ctx.font = "bold 50px Outfit";
+        ctx.textAlign = "center";
+        ctx.fillText("PARTY!", canvas.width/2, canvas.height/2 + Math.sin(frames * 0.1) * 20);
+      }
+    </script>
+  </body>
+</html>
